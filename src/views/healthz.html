@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>snip.ly — System Health</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✂</text></svg>">
+</head>
+<body>
+<header>
+  <a class="logo" href="/">snip<span>.ly</span></a>
+  <nav>
+    <a href="/">Dashboard</a>
+    <a href="/health" class="active">Health</a>
+  </nav>
+</header>
+
+<main>
+  <h1 class="page-title">System Health</h1>
+  <p class="page-subtitle">Live status from <code>/healthz</code></p>
+
+  <div id="health-content">
+    <div class="state-loading"><div class="spinner"></div>Checking status…</div>
+  </div>
+</main>
+
+<div id="toast-container"></div>
+
+<footer>
+  <span>snip.ly — URL shortener</span>
+  <a href="/healthz">Raw JSON</a>
+</footer>
+
+<script src="/js/utils.js"></script>
+<script>
+async function loadHealth() {
+  const el = document.getElementById("health-content");
+  try {
+    const res  = await fetch("/healthz");
+    const data = await res.json();
+
+    function fmtUptime(s) {
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      return [h && `${h}h`, m && `${m}m`, `${sec}s`].filter(Boolean).join(" ");
+    }
+
+    const dbOk = data.database === "connected";
+    el.innerHTML = `
+      <div class="health-grid">
+        <div class="health-card">
+          <div class="label">Status</div>
+          <div class="value">
+            <span class="pill ${data.ok ? "pill-green" : "pill-red"}">
+              ${data.ok ? "● Operational" : "● Degraded"}
+            </span>
+          </div>
+        </div>
+        <div class="health-card">
+          <div class="label">Database</div>
+          <div class="value">
+            <span class="pill ${dbOk ? "pill-green" : "pill-red"}">
+              ${dbOk ? "● Connected" : "● Unreachable"}
+            </span>
+          </div>
+        </div>
+        <div class="health-card">
+          <div class="label">Uptime</div>
+          <div class="value">${fmtUptime(data.uptime_seconds)}</div>
+        </div>
+        <div class="health-card">
+          <div class="label">Version</div>
+          <div class="value">${data.version}</div>
+        </div>
+        <div class="health-card">
+          <div class="label">Node.js</div>
+          <div class="value">${data.node_version}</div>
+        </div>
+        <div class="health-card">
+          <div class="label">Environment</div>
+          <div class="value">${data.env}</div>
+        </div>
+      </div>
+      <div style="margin-top:1rem;">
+        <div class="label" style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-family:var(--font-head);font-weight:600;margin-bottom:0.5rem;">Raw response</div>
+        <pre style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;overflow-x:auto;font-size:0.82rem;color:var(--text);line-height:1.7;">${JSON.stringify(data, null, 2)}</pre>
+      </div>`;
+  } catch (err) {
+    el.innerHTML = `<div class="state-error"><span class="icon">⚠</span><strong>Health check failed</strong><p>${err.message}</p></div>`;
+  }
+}
+loadHealth();
+</script>
+</body>
+</html>
